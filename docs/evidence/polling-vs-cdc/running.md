@@ -13,7 +13,9 @@ the experiment must exclude concurrent heavy work.
   codes and status. It is replaced atomically before and after each trial.
   A run command exits with code 1 if any trial failed or timed out. It
   still runs the remaining variants. Preserve every completed outcome,
-  even if it has no summary. Never overwrite an attempt directory.
+  even if it has no summary. Exit codes 124 and 137 count as timeouts.
+  Other nonzero exits and missing or unreadable summaries count as
+  failures. Keep partial files and never overwrite an attempt directory.
 * Per variant, `trial.json` records the plan, CPU allocation, kernel and
   images, window bounds, writer counts and delays, fault transitions,
   PostgreSQL counters, CPU deltas, memory and backlog observations, and

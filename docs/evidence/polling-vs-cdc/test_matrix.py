@@ -1,5 +1,7 @@
 import json
+import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -36,6 +38,40 @@ class MatrixTests(unittest.TestCase):
             self.assertEqual(orders[0], orders[1][::-1])
             self.assertEqual(orders[0], orders[2])
         self.assertEqual((len(cells), count), (61, 183))
+
+    def test_damaged_summaries_preserve_exit_codes_and_remaining_trials(self):
+        partial = b'{"Load":"idle",'
+        valid = b'{"Failure":"","Audit":{"Source":30}}'
+        cases = (
+            ((124, partial, "timeout"), (1, partial, "failed"), (0, valid, "ok")),
+            ((137, partial, "timeout"), (0, partial, "failed"), (0, b'{"Load":"idle"}', "failed")),
+            ((0, None, "failed"), (0, b"\xff", "failed"), (1, valid, "failed")),
+        )
+        for trials in cases:
+            with self.subTest(trials=trials), tempfile.TemporaryDirectory() as tmp:
+                dest = Path(tmp) / "attempt"
+                expected = []
+                results = {}
+                for variant, (code, data, status) in zip(matrix.COMMON[0], trials):
+                    expected.append({"variant": variant, "exit": code, "status": status})
+                    results[variant] = code, data
+
+                def stack(command, **kwargs):
+                    out = Path(command[command.index("-out") + 1])
+                    code, data = results[out.name]
+                    if data is not None:
+                        (out / "trial.json").write_bytes(data)
+                    return subprocess.CompletedProcess(command, code)
+
+                with patch.dict(os.environ, LAB_DATA=tmp, LAB_CPUS="0"), patch.object(matrix, "subprocess") as proc:
+                    proc.check_output.return_value = "test-revision"
+                    proc.run.side_effect = stack
+                    self.assertEqual(matrix.run_unit(dest, "idle-1-1"), 1)
+                outcomes = json.loads((dest / "manifest.json").read_text())["outcomes"]
+                self.assertEqual(outcomes, expected)
+                for variant, (_, data) in results.items():
+                    if data is not None:
+                        self.assertEqual((dest / variant / "trial.json").read_bytes(), data)
 
     def test_failure_is_recorded_and_destination_cannot_be_reused(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(matrix, "run_one") as run:

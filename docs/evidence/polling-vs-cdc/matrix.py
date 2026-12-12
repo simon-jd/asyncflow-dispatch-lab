@@ -46,13 +46,19 @@ def run_one(dest, load, rep, variant, smoke):
         command.append("-smoke")
     with (dest / "stack.log").open("xb") as log:
         code = subprocess.run(command, cwd=ROOT, env=env, stdout=log, stderr=log).returncode
-    trial = dest / "trial.json"
-    record = json.loads(trial.read_text()) if trial.is_file() else {}
-    status = "ok"
-    if code in (124, 137):
-        status = "timeout"
-    elif code or not record or record["Failure"] or not record["Audit"]:
-        status = "failed"
+    # A killed driver can leave a partial summary. Keep it for diagnosis.
+    status = "timeout" if code in (124, 137) else "failed"
+    record = {}
+    if code == 0:
+        try:
+            summary = json.loads((dest / "trial.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            summary = None
+        if isinstance(summary, dict):
+            record = summary
+            audit = record.get("Audit")
+            if record.get("Failure") == "" and isinstance(audit, dict) and audit:
+                status = "ok"
     print(load, rep, variant, status, flush=True)
     return {"variant": variant, "exit": code, "status": status}, record
 
