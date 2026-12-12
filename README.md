@@ -5,6 +5,12 @@ every five seconds? This lab follows one append-only change from its source
 commit to the first committed workflow instance in MySQL. The instance key
 is the source change ID. No workflow execution is simulated.
 
+The [findings](docs/evidence/polling-vs-cdc/findings.md) separate the
+ordering check from the cost comparison. In the two-transaction check,
+polling by ID skipped a late commit. Waiting for the snapshot boundary
+and consuming the change stream both preserved it. The measured rate
+range for choosing between those paths is pending.
+
 ## Check the measurement path
 
 Use a local Linux Docker engine with Compose, Go 1.26, Bash, OpenSSL and curl.
@@ -96,3 +102,18 @@ Choose a new destination for each unit. Keep the same binaries and
 resource allocation. Resume at the first unit without a completed manifest
 after checking interruptions and host contention. See the
 [run records](docs/evidence/polling-vs-cdc/running.md) for details.
+
+## Rebuild the results
+
+After all listed units have completed, collect the accepted directories
+under `$LAB_DATA/results` by unit name. Keep invalid attempts elsewhere.
+The analysis uses the Python 3.11+ standard library. Its tests generate
+synthetic records in a temporary directory.
+
+```sh
+python3 -B "$evidence/test_analyze.py"
+python3 -B "$evidence/analyze.py" "$LAB_DATA/results" "$evidence/tables"
+```
+
+The output includes a Markdown comparison, a chart of the sampled rates
+and a CSV with one row per trial. See the [field notes](docs/evidence/polling-vs-cdc/running.md#reading-the-tables).

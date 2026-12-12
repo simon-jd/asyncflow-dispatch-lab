@@ -60,3 +60,27 @@ Poll counts match the two ordered source SELECTs. Their returned rows
 can include replayed keys. Index entries read are the sum of idx_tup_read
 across the two changes indexes on the fresh stack. Sequential tuples are
 seq_tup_read. Neither counter measures pages or physical disk I/O.
+
+## Reading the tables
+
+Run [the analysis](../../../README.md#rebuild-the-results) on the accepted
+unit directories. The script reads each manifest in matrix order. It
+requires all outcomes, including failures and timeouts. Keep raw rows and
+logs with the original manifests. Publish the following summaries.
+
+* `trials.csv` keeps unit, revision, trial identity, status, exit code,
+  environment, initial plan, window bounds, offered and observed writes,
+  fault transitions, audit counts, PostgreSQL counters, CPU by service and
+  sampled peaks. Empty cells mean unavailable or inapplicable. A failed
+  trial can have a partial audit. Only successful trials enter comparisons.
+  `AfterEnd` counts delivered IDs whose first instance timestamp is later
+  than the end of CPU collection, using the compressed row file.
+* `results.md` shows unpooled rounds and the selection at both thresholds.
+  Costs use the total CPU seconds consumed per 1,000 delivered IDs.
+  Divide each service's CPUUS by 1,000,000 for seconds. DispatchCPUUS sums
+  the Go dispatcher, Kafka and Connect where present. PeakDispatchBytes
+  measures sampled memory. PeakSlotBytes measures WAL retained at the
+  replication slot and PeakGroupLag counts Kafka offsets.
+* `rates.svg` shows the winner or eligibility at each sampled rate. Only
+  adjacent samples with opposing cost winners bracket a change. The chart
+  leaves gaps in eligibility out of crossover claims.

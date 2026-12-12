@@ -1,0 +1,11 @@
+# Local stacks, measurement outputs and builds
+/lab-data/
+/results/
+/series/
+/opaf-*/
+/bin/
+/dispatch
+/trial
+/selfcheck
+__pycache__/
+*.pyc
