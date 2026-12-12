@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Each binlog reader requires a fresh schema with no prior instances.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+check=(go test -tags integration -count=1 -v ./internal/lab -run)
+scripts/with-stack "${check[@]}" '^TestNaiveOrder$'
+scripts/with-stack "${check[@]}" '^TestSafeOrder$'
+scripts/with-stack --cdc "${check[@]}" '^TestCDCOrder$'

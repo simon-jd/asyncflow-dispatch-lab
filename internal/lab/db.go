@@ -59,8 +59,10 @@ func (db *Databases) setup(ctx context.Context) error {
 		return fmt.Errorf("postgres: %w", err)
 	}
 	if _, err := db.Source.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS changes (
-		change_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY
-	)`); err != nil {
+		change_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+		writer_xid xid8 NOT NULL DEFAULT pg_current_xact_id()
+	);
+	CREATE INDEX IF NOT EXISTS changes_by_writer ON changes (writer_xid, change_id)`); err != nil {
 		return err
 	}
 	if err := waitReady(ctx, db.Sink); err != nil {
