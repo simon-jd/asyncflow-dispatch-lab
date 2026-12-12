@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Run one command against a fresh, disposable stack.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${LAB_DATA:?set LAB_DATA to a writable directory for transient data}"
+: "${LAB_CPUS:?set LAB_CPUS to the allowed CPU list}"
+if [[ $1 == --cdc ]]; then
+    export COMPOSE_PROFILES=cdc
+    shift
+else
+    export COMPOSE_PROFILES=
+fi
+export LAB_UID LAB_GID LAB_PASSWORD LAB_ROOT_PASSWORD LAB_DIR LAB_PROJECT
+LAB_UID=$(id -u)
+LAB_GID=$(id -g)
+LAB_PASSWORD=$(openssl rand -hex 24)
+LAB_ROOT_PASSWORD=$(openssl rand -hex 24)
+LAB_DATA=$(realpath "$LAB_DATA")
+LAB_DIR=$(mktemp -d "$LAB_DATA/opaf-XXXXXXXXXX")
+LAB_PROJECT=${LAB_DIR##*/}
+LAB_PROJECT=${LAB_PROJECT,,}
+cleanup() {
+    scripts/compose down --timeout 20 || exit 1
+    rm -rf -- "$LAB_DIR"
+}
+trap cleanup EXIT
+mkdir "$LAB_DIR"/{postgres,mysql,kafka,broker-config,connect-data,connect-logs,connect-config}
+scripts/compose up -d
+# Only the final MySQL server accepts TCP connections.
+# shellcheck disable=SC2016  # Expand MYSQL_PASSWORD inside the container.
+scripts/compose exec -T mysql sh -ec '
+    export MYSQL_PWD="$MYSQL_PASSWORD"
+    mysqladmin --user=lab --protocol=tcp --host=127.0.0.1 --wait=90 --silent ping
+'
+"$@"

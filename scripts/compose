@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+exec docker compose --env-file /dev/null -p "${LAB_PROJECT:?}" -f compose.yaml "$@"

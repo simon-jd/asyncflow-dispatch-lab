@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Inside scripts/with-stack --cdc, check the database path and CDC stack.
+set -euo pipefail
+go run ./cmd/selfcheck
+for _ in {1..60}; do
+    if plugins=$(curl -fs --max-time 3 http://127.0.0.1:27403/connector-plugins) &&
+        [[ $plugins == *io.debezium.connector.postgresql.PostgresConnector* ]] &&
+        curl -fs --max-time 3 http://127.0.0.1:27403/connectors >/dev/null; then
+        echo 'PASS: Kafka Connect responds with the Debezium Postgres plugin'
+        exit 0
+    fi
+    sleep 1
+done
+echo "Kafka Connect or the Debezium Postgres plugin is unavailable" >&2
+exit 1
