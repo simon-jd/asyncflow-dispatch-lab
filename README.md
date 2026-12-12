@@ -62,3 +62,37 @@ poller replays eligible rows and the instance key absorbs duplicates.
 
 Stop with SIGTERM or SIGINT. Shutdown does not force an extra poll or flush.
 Allow the dispatcher to drain before stopping it for reconciliation.
+
+## Workload trials
+
+Read the [workload table and decision rules](docs/evidence/polling-vs-cdc/protocol.md)
+before collecting data. The runner needs Python 3, GNU timeout, taskset,
+a local cgroup v2 Docker host, readable process and cgroup counters, and
+the same environment variables as the self-check.
+
+```sh
+evidence=docs/evidence/polling-vs-cdc
+go build -o "$LAB_DATA/" ./cmd/dispatch ./cmd/trial
+python3 -B "$evidence/test_matrix.py"
+python3 "$evidence/matrix.py" list
+python3 "$evidence/matrix.py" smoke reorder C.naive
+python3 "$evidence/matrix.py" smoke reorder C.safe
+python3 "$evidence/matrix.py" smoke consumer E
+python3 "$evidence/matrix.py" smoke connector E
+```
+
+Smoke mode uses a small input stream, abbreviated waits and an isolated
+temporary directory. It checks behavior and discards successful output.
+It never contributes observations to the matrix.
+
+On an isolated host, reserve the CPUs in `LAB_CPUS` and run one listed
+unit at a time in order. The first unit runs three separate stacks.
+
+```sh
+python3 "$evidence/matrix.py" run idle-1-1 "$LAB_DATA/results/idle-1-1"
+```
+
+Choose a new destination for each unit. Keep the same binaries and
+resource allocation. Resume at the first unit without a completed manifest
+after checking interruptions and host contention. See the
+[run records](docs/evidence/polling-vs-cdc/running.md) for details.
