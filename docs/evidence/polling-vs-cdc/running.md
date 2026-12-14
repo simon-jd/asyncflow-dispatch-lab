@@ -12,9 +12,10 @@ the experiment must exclude concurrent heavy work.
 The [trial summary](tables/trials.csv) covers all 61 workload and strategy
 combinations, each with three rounds, collected on December 12–14, 2026
 (UTC). All 87 measurement windows ran on revision `51b7b19` with Linux
-7.0.0-48-generic, Go 1.26.10 and logical CPUs 0–7 and 16–23. Each service
-used the same image across all its trials. Window records showed no
-overlap or interruption.
+7.0.0-48-generic and Go 1.26.10. The stacks used PostgreSQL 16.15,
+MySQL 8.0.46 and, for CDC, Kafka 4.1.2 and Debezium Connect 3.0.8.Final.
+The CSV records one image ID per service across all its trials. Window
+records showed no overlap or interruption.
 
 All 183 trials completed without an execution failure or timeout.
 Completion describes the trial process. At reconciliation, 12,166,381 of
@@ -58,12 +59,10 @@ described below. The full row files and stack logs stay local.
 
 ## Accounting details
 
-All containers use the same cpuset and CPU shares of 128. The driver is
-bound with taskset and the dispatcher inherits that affinity. The target
-allocation is logical CPUs 0–7 (four performance cores with SMT) and 16–23
-(eight efficiency cores) on a Core i9-13900K. No cores within that set are
-reserved for an individual service. Record the actual platform and CPU
-allocation with the final results.
+The driver, dispatcher and all containers shared logical CPUs 0–7 (four
+performance cores with SMT) and 16–23 (eight efficiency cores) on a Core
+i9-13900K. Each container had 128 CPU shares. The dispatcher inherited
+the driver's taskset affinity. No service had a dedicated core.
 
 Container CPU is cgroup v2 cpu.stat usage_usec. Dispatcher CPU is user
 plus system ticks from procfs converted with CLK_TCK. Use the final wait

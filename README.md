@@ -5,11 +5,24 @@ every five seconds? This lab follows one append-only change from its source
 commit to the first committed workflow instance in MySQL. The instance key
 is the source change ID. No workflow execution is simulated.
 
-The [findings](docs/evidence/polling-vs-cdc/findings.md) separate the
-ordering check from the cost comparison. In the two-transaction check,
-polling by ID skipped a late commit. Waiting for the snapshot boundary
-and consuming the change stream both preserved it. The measured rate
-range for choosing between those paths is pending.
+**Five-second polling was enough at 1 and 10 changes/s** when the poller
+waited for a safe transaction boundary. It delivered every change and
+kept p99 within five seconds in all three rounds at each rate. At 0.1,
+100 and 1,000/s, at least one round missed the latency target. Polling
+every second with the same safeguard met it at all five rates.
+
+Only at 1,000/s did Debezium and Kafka also qualify. Median CPU cost per
+1,000 dispatches was **0.468 seconds for one-second polling and 0.732
+for CDC**. Polling cost less in two of three rounds. Neither path met a
+one-second p99 target at any steady rate. CDC avoided waiting behind open
+writers and had a lower p99 during a separate 30-second burst.
+
+See the [findings](docs/evidence/polling-vs-cdc/findings.md),
+[rate chart](docs/evidence/polling-vs-cdc/tables/rates.svg) and
+[all 183 trials](docs/evidence/polling-vs-cdc/tables/results.md).
+These results cover one host and one CDC batching policy. The
+[decision rules](docs/evidence/polling-vs-cdc/protocol.md) separate
+steady traffic from bursts, out-of-order commits and restarts.
 
 ## Check the measurement path
 
