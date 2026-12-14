@@ -7,6 +7,26 @@ separate [dispatcher](../../../cmd/dispatch). Only the trial driver,
 dispatcher and four local services participate. The machine controlling
 the experiment must exclude concurrent heavy work.
 
+## Recorded trials
+
+The [trial summary](tables/trials.csv) covers all 61 workload and strategy
+combinations, each with three rounds, collected on December 12–14, 2026
+(UTC). All 87 measurement windows ran on revision `51b7b19` with Linux
+7.0.0-48-generic, Go 1.26.10 and logical CPUs 0–7 and 16–23. Each service
+used the same image across all its trials. Window records showed no
+overlap or interruption.
+
+All 183 trials completed without an execution failure or timeout.
+Completion describes the trial process. At reconciliation, 12,166,381 of
+12,189,330 source changes had a committed instance. The 22,949 missing
+IDs were all in ID-only polling trials. None of the recorded instances
+committed after CPU collection ended.
+
+The CSV preserves the initial query plans, including embedded newlines.
+Read it with a CSV parser. The [analysis script](analyze.py) builds it
+from the manifests, per-trial summaries and compressed timestamp rows
+described below. The full row files and stack logs stay local.
+
 ## Outputs
 
 * `manifest.json` contains the revision, ordered variants, round, exit
